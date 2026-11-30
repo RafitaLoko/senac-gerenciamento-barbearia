@@ -25,8 +25,8 @@ from app.forms.user_forms import UserProfileForm
 from app.decorators import admin_required, client_required, group_required
 
 
-
 from .groups import USER_GROUP, ADMIN_GROUPS, is_admin_user
+
 
 
 from uuid import uuid4
@@ -227,7 +227,11 @@ class CustomLoginView(LoginView):
 
 
 
+
+@group_required(*ADMIN_GROUPS)
+
 @admin_required
+
 def admin_agendamentos(request):
     if request.method == "POST":
         appointment = get_object_or_404(Appointment, pk=request.POST.get("appointment_id"))
