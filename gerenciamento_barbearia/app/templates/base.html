@@ -18,6 +18,8 @@
   {% block navigation %}
   {% if user.is_authenticated %}
   <nav>
+
+
     {% if user.is_superuser or user.is_staff or user|has_group:"Administrador" or user|has_group:"admin" %}
      
       <a href="{% url 'admin_agendamentos' %}">Agendamentos</a>

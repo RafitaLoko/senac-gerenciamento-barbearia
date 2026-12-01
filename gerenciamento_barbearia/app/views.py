@@ -5,6 +5,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import LoginView
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.contrib.auth.models import Group
 
 
@@ -310,12 +311,21 @@ def admin_editar_servico(request, service_id):
 @admin_required
 def admin_excluir_servico(request, service_id):
     service = get_object_or_404(Service, pk=service_id)
-    if request.method == "POST":
-        if service.appointments.exists():
-            messages.error(request, "Não é possível excluir um serviço com agendamentos.")
-        else:
-            service.delete()
-            messages.success(request, "Serviço excluído.")
+
+    if request.method != "POST":
+        return redirect("admin_servicos")
+
+    if service.appointments.exists():
+        messages.error(request, "Não é possível excluir um serviço com agendamentos.")
+        return redirect("admin_servicos")
+
+    try:
+        service.delete()
+    except ProtectedError:
+        messages.error(request, "Não foi possível excluir o serviço. Verifique se existem agendamentos associados.")
+        return redirect("admin_servicos")
+
+    messages.success(request, "Serviço excluído.")
     return redirect("admin_servicos")
 
 
