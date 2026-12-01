@@ -20,6 +20,12 @@ class Service(models.Model):
     price = models.DecimalField(max_digits=8, decimal_places=2)
     duration_minutes = models.PositiveIntegerField(default=30)
     active = models.BooleanField(default=True)
+    professionals = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="services",
+        verbose_name="Profissionais",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -49,6 +55,14 @@ class Appointment(models.Model):
         Service,
         on_delete=models.PROTECT,
         related_name="appointments",
+    )
+    professional = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="professional_appointments",
+        null=True,
+        blank=True,
+        verbose_name="Profissional",
     )
     date = models.DateField()
     time = models.TimeField()

@@ -89,6 +89,16 @@ class DashboardTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Agende seu horário")
+        for service_option in (
+            "Corte - R$ 30,00",
+            "Barba - R$ 20,00",
+            "Sobrancelha - R$ 10,00",
+            "Conjunto (corte, barba e sobrancelha) - R$ 60,00",
+            "Limpeza de pele - R$ 25,00",
+            "Platinado/Luzes - R$ 150,00",
+        ):
+            with self.subTest(service=service_option):
+                self.assertContains(response, service_option)
 
 
 class RoleLoginTests(TestCase):
@@ -272,7 +282,7 @@ class ServiceCrudTests(TestCase):
         create_response = self.client.post(
             "/admin/servicos/",
             {
-                "name": "Corte",
+                "name": "Serviço de teste",
                 "description": "Corte tradicional",
                 "price": "35.00",
                 "duration_minutes": "30",
@@ -284,10 +294,10 @@ class ServiceCrudTests(TestCase):
             "/admin/servicos/",
             fetch_redirect_response=False,
         )
-        service = Service.objects.get(name="Corte")
+        service = Service.objects.get(name="Serviço de teste")
 
         read_response = self.client.get("/admin/servicos/")
-        self.assertContains(read_response, "Corte")
+        self.assertContains(read_response, "Serviço de teste")
         self.assertContains(
             read_response,
             "Tem certeza de que deseja excluir permanentemente este serviço?",
@@ -323,6 +333,7 @@ class ServiceCrudTests(TestCase):
         self.assertFalse(Service.objects.filter(pk=service.pk).exists())
 
     def test_admin_cannot_create_service_with_nonpositive_price_or_duration(self):
+        existing_service_count = Service.objects.count()
         response = self.client.post(
             "/admin/servicos/",
             {
@@ -333,11 +344,11 @@ class ServiceCrudTests(TestCase):
                 "active": "on",
             },
         )
-
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "O preço deve ser maior que zero.")
         self.assertContains(response, "A duração deve ser maior que zero.")
-        self.assertFalse(Service.objects.exists())
+        self.assertEqual(Service.objects.count(), existing_service_count)
+        self.assertFalse(Service.objects.filter(name="Serviço inválido").exists())
 
 
 class AdminPanelTests(TestCase):

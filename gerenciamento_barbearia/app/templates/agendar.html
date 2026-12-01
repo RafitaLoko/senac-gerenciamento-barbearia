@@ -7,11 +7,45 @@ Agendar
 {% block content %}
 <section class="form-card">
     <h1>Agende seu horário</h1>
-    <p>Preencha os dados para reservar seu atendimento.</p>
+    <p>Escolha o serviço e confira o valor antes de reservar seu atendimento.</p>
     <form method="post">
         {% csrf_token %}{{ form.as_p }}
         <button>Confirmar horário</button>
     </form>
 </section>
+
+{{ professional_options|json_script:"professional-options-data" }}
+<script>
+    (function () {
+        const professionalOptions = JSON.parse(
+            document.getElementById('professional-options-data').textContent
+        );
+        const serviceSelect = document.querySelector('[name="service"]');
+        const professionalSelect = document.querySelector('[name="professional"]');
+
+        if (!serviceSelect || !professionalSelect) return;
+
+        function updateProfessionals() {
+            const selected = professionalOptions[serviceSelect.value] || [];
+            const currentValue = professionalSelect.value;
+            professionalSelect.innerHTML = '<option value="">Selecione um profissional</option>';
+
+            selected.forEach(function (professional) {
+                const option = document.createElement('option');
+                option.value = professional.id;
+                option.textContent = professional.name;
+                professionalSelect.appendChild(option);
+            });
+
+            const currentStillAvailable = selected.some(function (professional) {
+                return String(professional.id) === currentValue;
+            });
+            if (currentStillAvailable) professionalSelect.value = currentValue;
+        }
+
+        serviceSelect.addEventListener('change', updateProfessionals);
+        updateProfessionals();
+    })();
+</script>
 
 {% endblock %}
