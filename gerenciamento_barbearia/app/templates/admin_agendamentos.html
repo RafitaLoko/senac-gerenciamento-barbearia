@@ -4,12 +4,13 @@
 <h1>Gerenciar agendamentos</h1>
 <div class="panel table-wrap">
   <table class="visitor-table">
-    <thead><tr><th>Cliente</th><th>Serviço</th><th>Data</th><th>Horário</th><th>Status</th></tr></thead>
+    <thead><tr><th>Cliente</th><th>Serviço</th><th>Profissional</th><th>Data</th><th>Horário</th><th>Status</th></tr></thead>
     <tbody>
     {% for appointment in appointments %}
       <tr>
         <td>{{ appointment.client.username }}</td>
         <td>{{ appointment.service.name }}</td>
+        <td>{% if appointment.professional %}{{ appointment.professional.get_full_name|default:appointment.professional.username }}{% else %}—{% endif %}</td>
         <td>{{ appointment.date|date:"d/m/Y" }}</td>
         <td>{{ appointment.time|time:"H:i" }}</td>
         <td>
@@ -26,7 +27,7 @@
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="5" class="empty-state">Nenhum agendamento.</td></tr>
+      <tr><td colspan="6" class="empty-state">Nenhum agendamento.</td></tr>
     {% endfor %}
     </tbody>
   </table>

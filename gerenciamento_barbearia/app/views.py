@@ -73,7 +73,20 @@ def agendar(request):
             return redirect("confirmacao", appointment_id=appointment.pk)
     else:
         form = AppointmentForm()
-    return render(request, "agendar.html", {"form": form})
+    professional_options = {
+        str(service.pk): [
+            {
+                "id": professional.pk,
+                "name": professional.get_full_name().strip() or professional.username,
+            }
+            for professional in service.professionals.all()
+        ]
+        for service in Service.objects.filter(active=True).prefetch_related("professionals")
+    }
+    return render(request, "agendar.html", {
+        "form": form,
+        "professional_options": professional_options,
+    })
 
 
 @client_required
@@ -241,7 +254,7 @@ def admin_agendamentos(request):
             appointment.status = status
             appointment.save(update_fields=["status"])
             messages.success(request, "Status do agendamento atualizado.")
-    appointments = Appointment.objects.select_related("client", "service").all()
+    appointments = Appointment.objects.select_related("client", "service", "professional").all()
     return render(request, "admin_agendamentos.html", {
         "appointments": appointments,
         "status_choices": Appointment.STATUS_CHOICES,

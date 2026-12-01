@@ -17,19 +17,19 @@
     </header>
 
     <div class="stats">
-      <article><strong>{{ total_agendamentos }}</strong><span>Total de agendamentos</span></article>
-      <article><strong>{{ agendamentos_pendentes }}</strong><span>Agendamentos pendentes</span></article>
+        <article><strong>{{ total_agendamentos }}</strong><span>Total de agendamentos</span></article>
+        <article><strong>{{ agendamentos_pendentes }}</strong><span>Agendamentos pendentes</span></article>
     </div>
     <nav class="admin-nav">
-      <a class="button" href="{% url 'admin_agendamentos' %}">Agendamentos</a>
-      <a class="button" href="{% url 'admin_clientes' %}">Clientes</a>
-      <a class="button" href="{% url 'admin_servicos' %}">Serviços</a>
-      <a class="button" href="{% url 'admin_relatorios' %}">Relatórios</a>
+        <a class="button" href="{% url 'admin_agendamentos' %}">Agendamentos</a>
+        <a class="button" href="{% url 'admin_clientes' %}">Clientes</a>
+        <a class="button" href="{% url 'admin_servicos' %}">Serviços</a>
+        <a class="button" href="{% url 'admin_relatorios' %}">Relatórios</a>
     </nav>
 
     <section class="panel visitor-panel" aria-labelledby="visitor-list-title">
         <div class="panel-heading">
-            <h2 id="visitor-list-title">Visitantes cadastrados</h2>
+            <h2 id="visitor-list-title">Clientes cadastrados</h2>
         </div>
         <div class="table-wrap">
             <table class="visitor-table">
@@ -42,12 +42,18 @@
                 <tbody>
                     {% for v in visitantes %}
                     <tr>
-                        <td>{{ v.user.get_full_name|default:v.user.username }}</td>
+                        <td>
+                            {% if v.user %}
+                            {{ v.user.get_full_name|default:v.user.username }}
+                            {% else %}
+                            Cliente sem usuário vinculado
+                            {% endif %}
+                        </td>
                         <td>{{ v.cpf }}</td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td class="empty-state" colspan="2">Nenhum visitante cadastrado ainda.</td>
+                        <td class="empty-state" colspan="2">Nenhum cliente cadastrado ainda.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
