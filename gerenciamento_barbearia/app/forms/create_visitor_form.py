@@ -10,8 +10,8 @@ from ..models import Visitor
 
 class CreateVisitorForm(forms.ModelForm):
     email = forms.EmailField(label="E-mail")
-    password = forms.CharField(strip=False)
-    confirm_password = forms.CharField(strip=False)
+    password = forms.CharField(label="Senha", strip=False)
+    confirm_password = forms.CharField(label="Confirmar senha", strip=False)
 
     class Meta:
         model = Visitor

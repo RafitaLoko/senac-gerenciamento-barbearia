@@ -10,14 +10,12 @@ Meus agendamentos
     <table>
         <tr>
             <th>Serviço</th>
-            <th>Profissional</th>
             <th>Data</th>
             <th>Horário</th>
             <th>Status</th>
             <th>Ação</th>
         </tr>{% for a in appointments %}<tr>
             <td>{{ a.service.name }}</td>
-            <td>{% if a.professional %}{{ a.professional.get_full_name|default:a.professional.username }}{% else %}—{% endif %}</td>
             <td>{{ a.date|date:"d/m/Y" }}</td>
             <td>{{ a.time|time:"H:i" }}</td>
             <td><span class="tag">{{ a.status }}</span></td>
@@ -27,7 +25,7 @@ Meus agendamentos
                         class="danger small">Cancelar</button>
                 </form>{% else %}—{% endif %}</td>
         </tr>{% empty %}<tr>
-            <td colspan="6">Você ainda não tem agendamentos.</td>
+            <td colspan="5">Você ainda não tem agendamentos.</td>
         </tr>
         {% endfor %}
     </table>

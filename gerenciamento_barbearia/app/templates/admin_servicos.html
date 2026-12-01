@@ -14,17 +14,11 @@
 <section class="panel table-wrap">
   <h2>Serviços cadastrados</h2>
   <table class="visitor-table">
-    <thead><tr><th>Nome</th><th>Profissionais</th><th>Preço</th><th>Duração</th><th>Status</th><th>Ações</th></tr></thead>
+    <thead><tr><th>Nome</th><th>Preço</th><th>Duração</th><th>Status</th><th>Ações</th></tr></thead>
     <tbody>
     {% for service in services %}
       <tr>
         <td>{{ service.name }}</td>
-        <td>
-          {% for professional in service.professionals.all %}
-            {{ professional.get_full_name|default:professional.username }}{% if not forloop.last %}, {% endif %}
-          {% empty %}—
-          {% endfor %}
-        </td>
         <td>R$ {{ service.price }}</td>
         <td>{{ service.duration_minutes }} min</td>
         <td>{% if service.active %}Ativo{% else %}Inativo{% endif %}</td>
@@ -37,7 +31,7 @@
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="6" class="empty-state">Nenhum serviço cadastrado.</td></tr>
+      <tr><td colspan="5" class="empty-state">Nenhum serviço cadastrado.</td></tr>
     {% endfor %}
     </tbody>
   </table>
