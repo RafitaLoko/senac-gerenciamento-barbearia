@@ -112,7 +112,7 @@ body {
 
 .visitor-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
     text-align: left;
 }
 
