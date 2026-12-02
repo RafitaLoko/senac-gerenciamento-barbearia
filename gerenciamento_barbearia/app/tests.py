@@ -3,6 +3,8 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from datetime import date, timedelta, time
 
+from app.forms.authentication_form import CpfAuthenticationForm
+from app.forms.create_visitor_form import CreateVisitorForm
 from app.groups import ADMIN_GROUP, ADMIN_GROUPS, USER_GROUP
 from app.models import Appointment, Service, Visitor
 
@@ -66,6 +68,7 @@ class DashboardTests(TestCase):
             with self.subTest(label=label):
                 self.assertContains(response, f'href="{href}">{label}')
 
+
     def test_authenticated_user_can_open_dashboard(self):
         user = get_user_model().objects.create_user(
             username="cliente",
@@ -100,6 +103,24 @@ class DashboardTests(TestCase):
         ):
             with self.subTest(service=service_option):
                 self.assertContains(response, service_option)
+
+
+class PasswordInputTests(TestCase):
+    def test_login_password_uses_masked_input(self):
+        password_field = CpfAuthenticationForm().fields["password"]
+
+        self.assertEqual(password_field.widget.input_type, "password")
+        self.assertEqual(
+            password_field.widget.attrs["autocomplete"],
+            "current-password",
+        )
+
+    def test_registration_passwords_use_masked_inputs(self):
+        form = CreateVisitorForm()
+
+        for field_name in ("password", "confirm_password"):
+            with self.subTest(field=field_name):
+                self.assertEqual(form.fields[field_name].widget.input_type, "password")
 
 
 class RoleLoginTests(TestCase):

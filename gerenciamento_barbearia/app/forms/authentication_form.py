@@ -5,7 +5,11 @@ from django.contrib.auth.forms import AuthenticationForm
 
 class CpfAuthenticationForm(AuthenticationForm):
     username = forms.CharField(label="CPF ou e-mail")
-    password = forms.CharField(label="Senha", strip=False)
+    password = forms.CharField(
+        label="Senha",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
 
     def clean(self):
         identifier = self.cleaned_data.get("username", "").strip()

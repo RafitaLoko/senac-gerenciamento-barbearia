@@ -8,12 +8,92 @@ Cadastro
 
 <section class="form-card">
     <h1>Criar conta</h1>
-    <form method="post">
+    <form method="post" id="registration-form">
         {% csrf_token %}
         {{ form.as_p }}
         <button>Cadastrar</button>
     </form>
     <a href="{% url 'login' %}">Já tenho conta</a>
 </section>
+
+<script>
+    const registrationForm = document.querySelector("#registration-form");
+
+    if (registrationForm) {
+        const validations = [
+            {
+                selector: "#id_cpf",
+                validate: (value) => ({
+                    valid: /^\d{11}$/.test(value),
+                    validMessage: "CPF informado com 11 números.",
+                    invalidMessage: "Informe um CPF com 11 números.",
+                }),
+            },
+            {
+                selector: "#id_email",
+                validate: (value, input) => ({
+                    valid: value.length > 0 && input.validity.valid,
+                    validMessage: "Formato de e-mail válido.",
+                    invalidMessage: "Informe um e-mail válido.",
+                }),
+            },
+            {
+                selector: "#id_password",
+                validate: (value) => ({
+                    valid: value.length >= 8 && !/^\d+$/.test(value),
+                    validMessage: "Requisitos básicos atendidos; a segurança completa é verificada no cadastro.",
+                    invalidMessage: value.length < 8
+                        ? "A senha deve ter pelo menos 8 caracteres."
+                        : "A senha não pode ser inteiramente numérica.",
+                }),
+            },
+            {
+                selector: "#id_confirm_password",
+                validate: (value) => ({
+                    valid: value.length > 0
+                        && value === registrationForm.querySelector("#id_password").value,
+                    validMessage: "As senhas coincidem.",
+                    invalidMessage: "As senhas não coincidem.",
+                }),
+            },
+        ];
+
+        validations.forEach(({ selector, validate }) => {
+            const input = registrationForm.querySelector(selector);
+            if (!input) return;
+
+            const feedback = document.createElement("small");
+            feedback.className = "field-feedback";
+            feedback.setAttribute("aria-live", "polite");
+            input.insertAdjacentElement("afterend", feedback);
+
+            input.addEventListener("input", () => {
+                const value = input.type === "password"
+                    ? input.value
+                    : input.value.trim();
+                if (!value) {
+                    input.classList.remove("is-valid", "is-invalid");
+                    feedback.textContent = "";
+                    feedback.classList.remove("is-valid", "is-invalid");
+                    return;
+                }
+
+                const result = validate(value, input);
+                input.classList.toggle("is-valid", result.valid);
+                input.classList.toggle("is-invalid", !result.valid);
+                feedback.textContent = result.valid
+                    ? result.validMessage
+                    : result.invalidMessage;
+                feedback.classList.toggle("is-valid", result.valid);
+                feedback.classList.toggle("is-invalid", !result.valid);
+
+                if (input.id === "id_password") {
+                    registrationForm.querySelector("#id_confirm_password")
+                        .dispatchEvent(new Event("input", { bubbles: true }));
+                }
+            });
+        });
+    }
+</script>
 
 {% endblock %}
