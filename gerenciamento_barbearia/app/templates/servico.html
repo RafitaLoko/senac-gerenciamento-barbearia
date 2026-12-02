@@ -22,14 +22,6 @@ Serviços
             <p>
                 {{ service.duration_minutes }} minutos
             </p>
-            {% if service.professionals.exists %}
-            <p>
-                Profissionais:
-                {% for professional in service.professionals.all %}
-                    {{ professional.get_full_name|default:professional.username }}{% if not forloop.last %}, {% endif %}
-                {% endfor %}
-            </p>
-            {% endif %}
             <a class="button" href="{% url 'agendar' %}">Agendar</a>
     </article>
         

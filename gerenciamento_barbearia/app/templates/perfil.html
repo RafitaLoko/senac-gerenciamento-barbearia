@@ -12,6 +12,7 @@ Meu perfil
         <input value="{{ user.username }}" disabled>
         <button class="button primary" type="submit">Salvar alterações</button>
     </form>
+    <p><a class="button" href="{% url 'change_password' %}">Alterar senha</a></p>
 </section>
 
 {% endblock %}

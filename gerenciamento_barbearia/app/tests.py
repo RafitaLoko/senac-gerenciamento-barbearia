@@ -1,9 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
+from datetime import date, timedelta, time
 
+from app.forms.authentication_form import CpfAuthenticationForm
+from app.forms.create_visitor_form import CreateVisitorForm
 from app.groups import ADMIN_GROUP, ADMIN_GROUPS, USER_GROUP
-from app.models import Service, Visitor
+from app.models import Appointment, Service, Visitor
 
 
 class UserTypesTests(TestCase):
@@ -65,6 +68,7 @@ class DashboardTests(TestCase):
             with self.subTest(label=label):
                 self.assertContains(response, f'href="{href}">{label}')
 
+
     def test_authenticated_user_can_open_dashboard(self):
         user = get_user_model().objects.create_user(
             username="cliente",
@@ -99,6 +103,24 @@ class DashboardTests(TestCase):
         ):
             with self.subTest(service=service_option):
                 self.assertContains(response, service_option)
+
+
+class PasswordInputTests(TestCase):
+    def test_login_password_uses_masked_input(self):
+        password_field = CpfAuthenticationForm().fields["password"]
+
+        self.assertEqual(password_field.widget.input_type, "password")
+        self.assertEqual(
+            password_field.widget.attrs["autocomplete"],
+            "current-password",
+        )
+
+    def test_registration_passwords_use_masked_inputs(self):
+        form = CreateVisitorForm()
+
+        for field_name in ("password", "confirm_password"):
+            with self.subTest(field=field_name):
+                self.assertEqual(form.fields[field_name].widget.input_type, "password")
 
 
 class RoleLoginTests(TestCase):
@@ -228,6 +250,98 @@ class RegistrationTests(TestCase):
         self.assertContains(
             duplicate_email_response,
             "Já existe uma conta cadastrada com esse e-mail.",
+        )
+
+
+class PasswordRecoveryTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="12345678901",
+            email="cliente@example.com",
+            password="SenhaAntiga!2026",
+        )
+
+    def test_login_shows_password_label_and_recovery_link(self):
+        response = self.client.get("/login/")
+        self.assertContains(response, "Senha:")
+        self.assertContains(response, "Esqueci minha senha")
+        self.assertContains(response, "/recuperar-senha/")
+
+    def test_password_can_be_reset_with_matching_cpf_and_email(self):
+        response = self.client.post(
+            "/recuperar-senha/",
+            {
+                "cpf": "12345678901",
+                "email": "cliente@example.com",
+                "new_password": "NovaSenha!2026",
+                "confirm_new_password": "NovaSenha!2026",
+            },
+        )
+        self.assertRedirects(response, "/login/", fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("NovaSenha!2026"))
+
+    def test_password_recovery_rejects_mismatched_identity(self):
+        response = self.client.post(
+            "/recuperar-senha/",
+            {
+                "cpf": "12345678901",
+                "email": "outro@example.com",
+                "new_password": "NovaSenha!2026",
+                "confirm_new_password": "NovaSenha!2026",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "CPF e e-mail não correspondem a uma conta cadastrada.",
+        )
+
+    def test_password_recovery_rejects_different_confirm_password(self):
+        response = self.client.post(
+            "/recuperar-senha/",
+            {
+                "cpf": "12345678901",
+                "email": "cliente@example.com",
+                "new_password": "NovaSenha!2026",
+                "confirm_new_password": "SenhaDiferente!2026",
+            },
+        )
+        self.assertContains(response, "As novas senhas não coincidem.")
+
+
+class AppointmentConflictTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="cliente",
+            password="senhaSegura123",
+        )
+        self.user.groups.add(Group.objects.get(name=USER_GROUP))
+        self.client.force_login(self.user)
+        self.service = Service.objects.filter(active=True).first()
+
+    def test_duplicate_service_slot_is_rejected(self):
+        booking_date = date.today() + timedelta(days=3)
+        booking_time = time(hour=14, minute=30)
+        Appointment.objects.create(
+            client=self.user,
+            service=self.service,
+            date=booking_date,
+            time=booking_time,
+        )
+
+        response = self.client.post(
+            "/agendar/",
+            {
+                "service": str(self.service.pk),
+                "date": booking_date.isoformat(),
+                "time": booking_time.strftime("%H:%M"),
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Este horário já está reservado para o serviço escolhido.",
         )
 
 

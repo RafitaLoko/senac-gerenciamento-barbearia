@@ -9,9 +9,6 @@ Confirmação
     <p>Confira os dados da sua reserva.</p>
     <div class="summary">
         <p><b>Serviço:</b> {{ appointment.service.name }}</p>
-        {% if appointment.professional %}
-        <p><b>Profissional:</b> {{ appointment.professional.get_full_name|default:appointment.professional.username }}</p>
-        {% endif %}
         <p><b>Data:</b> {{ appointment.date|date:"d/m/Y" }}</p>
         <p><b>Horário:</b> {{ appointment.time|time:"H:i" }}</p>
         <p><b>Valor:</b> R$ {{ appointment.service.price }}</p>

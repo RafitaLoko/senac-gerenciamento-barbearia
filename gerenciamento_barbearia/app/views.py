@@ -22,6 +22,7 @@ from .models import Appointment, Service, Visitor
 from app.forms.barbershop_forms import AppointmentForm, ServiceForm
 from app.forms.change_password_form import ChangePasswordForm
 from app.forms.create_visitor_form import CreateVisitorForm
+from app.forms.password_reset_form import PasswordResetForm
 from app.forms.user_forms import UserProfileForm
 from app.decorators import admin_required, client_required, group_required
 
@@ -73,19 +74,8 @@ def agendar(request):
             return redirect("confirmacao", appointment_id=appointment.pk)
     else:
         form = AppointmentForm()
-    professional_options = {
-        str(service.pk): [
-            {
-                "id": professional.pk,
-                "name": professional.get_full_name().strip() or professional.username,
-            }
-            for professional in service.professionals.all()
-        ]
-        for service in Service.objects.filter(active=True).prefetch_related("professionals")
-    }
     return render(request, "agendar.html", {
         "form": form,
-        "professional_options": professional_options,
     })
 
 
@@ -159,6 +149,20 @@ def register(request):
     return render(request, "cadastro.html", {"form": form})
 
 
+def reset_password(request):
+    if request.method == "POST":
+        form = PasswordResetForm(request.POST)
+        if form.is_valid():
+            user = form.user
+            user.set_password(form.cleaned_data["new_password"])
+            user.save(update_fields=["password"])
+            messages.success(request, "Senha redefinida com sucesso. Entre com sua nova senha.")
+            return redirect("login")
+    else:
+        form = PasswordResetForm()
+    return render(request, "recuperar-senha.html", {"form": form})
+
+
 @admin_required
 def create_visitor(request):
     if request.method == 'POST':
@@ -202,7 +206,8 @@ def change_password(request):
             request.user.set_password(form.cleaned_data["new_password"])
             request.user.save()
             update_session_auth_hash(request, request.user)
-            return redirect("my_visitor")
+            messages.success(request, "Senha alterada com sucesso.")
+            return redirect("perfil")
     else:
         form = ChangePasswordForm(user=request.user)
 
@@ -254,7 +259,7 @@ def admin_agendamentos(request):
             appointment.status = status
             appointment.save(update_fields=["status"])
             messages.success(request, "Status do agendamento atualizado.")
-    appointments = Appointment.objects.select_related("client", "service", "professional").all()
+    appointments = Appointment.objects.select_related("client", "service").all()
     return render(request, "admin_agendamentos.html", {
         "appointments": appointments,
         "status_choices": Appointment.STATUS_CHOICES,

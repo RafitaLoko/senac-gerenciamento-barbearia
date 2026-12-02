@@ -272,6 +272,27 @@ textarea {
   font: inherit;
 }
 
+.errorlist,
+.field-feedback.is-invalid {
+  color: #ff6b6b;
+}
+
+.field-feedback {
+  display: block;
+}
+
+.field-feedback.is-valid {
+  color: #62d98b;
+}
+
+input.is-invalid {
+  border-color: #ff6b6b;
+}
+
+input.is-valid {
+  border-color: #62d98b;
+}
+
 button,
 .small {
   padding: 10px 14px;
