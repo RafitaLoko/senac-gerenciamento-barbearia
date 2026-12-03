@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
@@ -16,7 +18,8 @@ from django.contrib.auth.views import LoginView
 
 from django.urls import reverse
 from django.db.models import Count, Sum
-from django.utils import timezone
+from django.db.models.functions import TruncMonth
+from django.utils import formats, timezone
 from django.core.exceptions import ValidationError
 from .models import Appointment, Service, Visitor
 from app.forms.barbershop_forms import AppointmentForm, ServiceForm
@@ -73,7 +76,7 @@ def agendar(request):
             messages.success(request, "Agendamento confirmado!")
             return redirect("confirmacao", appointment_id=appointment.pk)
     else:
-        form = AppointmentForm()
+        form = AppointmentForm(initial={"service": request.GET.get("service")})
     return render(request, "agendar.html", {
         "form": form,
     })
@@ -332,11 +335,41 @@ def admin_excluir_servico(request, service_id):
 @admin_required
 def admin_relatorios(request):
     by_status = Appointment.objects.values("status").annotate(total=Count("id")).order_by("status")
-    revenue = Appointment.objects.filter(status=Appointment.STATUS_COMPLETED).aggregate(
+    completed_appointments = Appointment.objects.filter(
+        status=Appointment.STATUS_COMPLETED
+    )
+    revenue = completed_appointments.aggregate(
         total=Sum("service__price")
     )["total"] or 0
+
+    today = timezone.localdate()
+    current_month_index = today.year * 12 + today.month - 1
+    months = []
+    for offset in range(11, -1, -1):
+        year, month_index = divmod(current_month_index - offset, 12)
+        months.append(date(year, month_index + 1, 1))
+
+    monthly_totals = {
+        (row["month"].year, row["month"].month): row["total"]
+        for row in completed_appointments.filter(
+            date__gte=months[0],
+            date__lte=today,
+        ).annotate(
+            month=TruncMonth("date")
+        ).values("month").annotate(
+            total=Sum("service__price")
+        )
+    }
+    monthly_revenue = [
+        {
+            "month": formats.date_format(month, "F Y"),
+            "total": monthly_totals.get((month.year, month.month), 0),
+        }
+        for month in months
+    ]
     return render(request, "relatorios.html", {
         "revenue": revenue,
+        "monthly_revenue": monthly_revenue,
         "by_status": by_status,
         "total_agendamentos": Appointment.objects.count(),
     })

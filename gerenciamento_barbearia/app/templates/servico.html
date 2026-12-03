@@ -22,7 +22,7 @@ Serviços
             <p>
                 {{ service.duration_minutes }} minutos
             </p>
-            <a class="button" href="{% url 'agendar' %}">Agendar</a>
+            <a class="button" href="{% url 'agendar' %}?service={{ service.pk }}">Agendar</a>
     </article>
         
     {% empty %}

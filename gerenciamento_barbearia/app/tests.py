@@ -2,8 +2,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
 from datetime import date, timedelta, time
+from decimal import Decimal
 
 from app.forms.authentication_form import CpfAuthenticationForm
+from app.forms.change_password_form import ChangePasswordForm
 from app.forms.create_visitor_form import CreateVisitorForm
 from app.groups import ADMIN_GROUP, ADMIN_GROUPS, USER_GROUP
 from app.models import Appointment, Service, Visitor
@@ -112,8 +114,21 @@ class PasswordInputTests(TestCase):
         self.assertEqual(password_field.widget.input_type, "password")
         self.assertEqual(
             password_field.widget.attrs["autocomplete"],
-            "current-password",
+            "off",
         )
+
+    def test_change_password_fields_use_masked_inputs_without_autofill(self):
+        form = ChangePasswordForm()
+
+        for field_name in (
+            "current_password",
+            "new_password",
+            "confirm_new_password",
+        ):
+            with self.subTest(field=field_name):
+                field = form.fields[field_name]
+                self.assertEqual(field.widget.input_type, "password")
+                self.assertEqual(field.widget.attrs["autocomplete"], "off")
 
     def test_registration_passwords_use_masked_inputs(self):
         form = CreateVisitorForm()
@@ -320,6 +335,28 @@ class AppointmentConflictTests(TestCase):
         self.client.force_login(self.user)
         self.service = Service.objects.filter(active=True).first()
 
+    def test_booking_preselects_service_from_query_parameter(self):
+        response = self.client.get(
+            "/agendar/",
+            {"service": str(self.service.pk)},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'<option value="{self.service.pk}" selected>',
+            html=False,
+        )
+
+    def test_service_card_links_to_booking_with_selected_service(self):
+        response = self.client.get("/servicos/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'href="/agendar/?service={self.service.pk}"',
+        )
+
     def test_duplicate_service_slot_is_rejected(self):
         booking_date = date.today() + timedelta(days=3)
         booking_time = time(hour=14, minute=30)
@@ -492,3 +529,71 @@ class AdminPanelTests(TestCase):
         response = self.client.get("/admin-painel/")
 
         self.assertEqual(response.status_code, 403)
+
+
+class ChangePasswordTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="cliente-senha",
+            password="SenhaAntiga!2026",
+        )
+        self.user.groups.add(Group.objects.get(name=USER_GROUP))
+        self.client.force_login(self.user)
+
+    def test_password_change_saves_a_hashed_password(self):
+        response = self.client.post(
+            "/alterar-senha/",
+            {
+                "current_password": "SenhaAntiga!2026",
+                "new_password": "SenhaNova!2026",
+                "confirm_new_password": "SenhaNova!2026",
+            },
+        )
+
+        self.assertRedirects(response, "/perfil/", fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("SenhaNova!2026"))
+        self.assertNotEqual(self.user.password, "SenhaNova!2026")
+
+
+class AdminReportTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="admin-relatorios",
+            password="SenhaAdmin!2026",
+        )
+        self.client.force_login(self.admin)
+        self.service = Service.objects.create(
+            name="Serviço para relatório",
+            price="35.00",
+        )
+
+    def test_report_sums_completed_appointments_by_month(self):
+        today = date.today()
+        current_month = today.replace(day=1)
+        previous_month_index = today.year * 12 + today.month - 2
+        previous_year, previous_month_index = divmod(previous_month_index, 12)
+        previous_month = date(previous_year, previous_month_index + 1, 1)
+
+        def create_appointment(appointment_date, status):
+            Appointment.objects.create(
+                client=self.admin,
+                service=self.service,
+                date=appointment_date,
+                time=time(hour=10),
+                status=status,
+            )
+
+        create_appointment(current_month, Appointment.STATUS_COMPLETED)
+        create_appointment(current_month, Appointment.STATUS_COMPLETED)
+        create_appointment(previous_month, Appointment.STATUS_COMPLETED)
+        create_appointment(current_month, Appointment.STATUS_CANCELLED)
+
+        response = self.client.get("/admin/relatorios/")
+
+        self.assertEqual(response.status_code, 200)
+        monthly_revenue = response.context["monthly_revenue"]
+        self.assertEqual(monthly_revenue[-1]["total"], Decimal("70.00"))
+        self.assertEqual(monthly_revenue[-2]["total"], Decimal("35.00"))
+        self.assertEqual(response.context["revenue"], Decimal("105.00"))
+        self.assertContains(response, "Ganhos por mês (últimos 12 meses)")

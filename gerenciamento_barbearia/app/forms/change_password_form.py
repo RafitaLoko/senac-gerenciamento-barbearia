@@ -3,9 +3,21 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 class ChangePasswordForm(forms.Form):    
-    current_password = forms.CharField(label="Senha atual", strip=False)
-    new_password = forms.CharField(label="Nova senha", strip=False)
-    confirm_new_password = forms.CharField(label="Confirmar nova senha", strip=False)
+    current_password = forms.CharField(
+        label="Senha atual",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+    )
+    new_password = forms.CharField(
+        label="Nova senha",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+    )
+    confirm_new_password = forms.CharField(
+        label="Confirmar nova senha",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+    )
     
     class Meta:
         fields = [

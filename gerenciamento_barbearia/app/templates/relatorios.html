@@ -14,6 +14,21 @@ Relatórios
 </div>
 
 <section class="panel">
+    <h2>Ganhos por mês (últimos 12 meses)</h2>
+    <table>
+        <tr>
+            <th>Mês</th>
+            <th>Ganhos com serviços concluídos</th>
+        </tr>{% for row in monthly_revenue %}<tr>
+            <td>{{ row.month }}</td>
+            <td>R$ {{ row.total|floatformat:2 }}</td>
+        </tr>{% empty %}<tr>
+            <td colspan="2">Sem dados.</td>
+        </tr>{% endfor %}
+    </table>
+</section>
+
+<section class="panel">
     <h2>Agendamentos por status</h2>
     <table>
         <tr>
