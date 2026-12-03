@@ -1,30 +1,38 @@
 {% extends 'base.html' %}
-{% block title %}
-Clientes{% endblock %}
+{% block title %}Clientes{% endblock %}
 {% block content %}
 
-<h1>Clientes cadastrados</h1>
+<div class="admin-heading">
+    <div>
+        <h1>Clientes cadastrados</h1>
+        <p>Consulte os dados dos clientes e acompanhe seus agendamentos.</p>
+    </div>
+</div>
 
-<div class="panel table-wrap">
-    <table>
-        <tr>
-            <th>Usuário</th>
-            <th>Nome</th>
-            <th>E-mail</th>
-            <th>Agendamentos</th>
-        </tr>
-        {% for c in clients %}
-        <tr>
-            <td>{{ c.username }}</td>
-            <td>{{ c.first_name|default:"—" }}</td>
-            <td>{{ c.email|default:"—" }}</td>
-            <td>{{ c.total_appointments }}</td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="4">Nenhum cliente.</td>
-        </tr>
-        {% endfor %}
+<div class="panel table-wrap client-panel">
+    <table class="visitor-table">
+        <thead>
+            <tr>
+                <th>Usuário</th>
+                <th>Nome</th>
+                <th>E-mail</th>
+                <th>Agendamentos</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in clients %}
+            <tr>
+                <td><strong>{{ c.username }}</strong></td>
+                <td>{{ c.first_name|default:"—" }}</td>
+                <td>{{ c.email|default:"—" }}</td>
+                <td><span class="client-count">{{ c.total_appointments }}</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="empty-state">Nenhum cliente cadastrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
     </table>
 </div>
 
